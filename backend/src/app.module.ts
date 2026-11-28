@@ -23,6 +23,7 @@ import { WorkshopsModule } from './workshops/workshops.module.js';
 import { CreateSponsorsTable1795651200000 } from './migrations/1795651200000-CreateSponsorsTable.js';
 import { SponsorsModule } from './sponsors/sponsors.module.js';
 import { CreateNewsTables1795824000000 } from './migrations/1795824000000-CreateNewsTables.js';
+import { NewsModule } from './news/news.module.js';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { CreateNewsTables1795824000000 } from './migrations/1795824000000-Create
     TeamMembersModule,
     WorkshopsModule,
     SponsorsModule,
+    NewsModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

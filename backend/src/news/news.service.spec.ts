@@ -107,6 +107,24 @@ describe('NewsService', () => {
     expect(result).not.toHaveProperty('imageKey');
   });
 
+  it('previsualiza normalizando el contenido sin persistir ni subir imágenes', () => {
+    const result = service.preview({
+      ...crear(),
+      subtitle: '  ',
+      bodyHtml: '<p>Hola<script>alert(1)</script></p>',
+    });
+
+    expect(result).toEqual({
+      title: 'Título',
+      subtitle: null,
+      bodyHtml: '<p>Hola</p>',
+      publishedAt: '2026-11-28T10:00:00.000Z',
+      category: 'general',
+    });
+    expect(storage.uploadImage).not.toHaveBeenCalled();
+    expect(newsRepo.save).not.toHaveBeenCalled();
+  });
+
   it('rechaza un cuerpo que queda vacío después de sanitizar sin subir imagen', async () => {
     await expect(
       service.create(

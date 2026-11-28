@@ -17,6 +17,14 @@ import {
 import { hasNewsBodyContent, sanitizeNewsBody } from './news-body.js';
 import { toPublicNews } from './news.mapper.js';
 
+export interface NewsPreview {
+  title: string;
+  subtitle: string | null;
+  bodyHtml: string;
+  publishedAt: string;
+  category: NewsCategory;
+}
+
 @Injectable()
 export class NewsService {
   constructor(
@@ -24,6 +32,16 @@ export class NewsService {
     private readonly news: Repository<News>,
     private readonly storage: StorageService,
   ) {}
+
+  preview(input: CreateNewsDto): NewsPreview {
+    return {
+      title: input.title,
+      subtitle: this.normalizeSubtitle(input.subtitle),
+      bodyHtml: this.cleanBody(input.bodyHtml),
+      publishedAt: input.publishedAt.toISOString(),
+      category: input.category,
+    };
+  }
 
   async findAll(category?: NewsCategory): Promise<PublicNews[]> {
     const items = await this.news.find({
@@ -48,7 +66,7 @@ export class NewsService {
     const image = await this.storage.uploadImage(imageFile, NEWS_IMAGE_RULE);
     const news = this.news.create({
       title: input.title,
-      subtitle: input.subtitle || null,
+      subtitle: this.normalizeSubtitle(input.subtitle),
       bodyHtml,
       publishedAt: input.publishedAt,
       category: input.category,
@@ -82,7 +100,7 @@ export class NewsService {
       news.title = input.title;
     }
     if (input.subtitle !== undefined) {
-      news.subtitle = input.subtitle || null;
+      news.subtitle = this.normalizeSubtitle(input.subtitle);
     }
     if (input.bodyHtml !== undefined) {
       news.bodyHtml = this.cleanBody(input.bodyHtml);
@@ -122,6 +140,12 @@ export class NewsService {
     if (result.affected === 0) {
       throw new NotFoundException(`Noticia ${id} no encontrada`);
     }
+  }
+
+  private normalizeSubtitle(value?: string | null): string | null {
+    return typeof value === 'string' && value.trim() !== ''
+      ? value.trim()
+      : null;
   }
 
   private cleanBody(html: string): string {
