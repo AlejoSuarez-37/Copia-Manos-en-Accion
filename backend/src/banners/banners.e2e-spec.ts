@@ -182,10 +182,10 @@ describe('Banners (e2e)', () => {
 
         expect(updated.body.position).toBe(1);
         expect(updated.body.imageUrl).toContain('banners/foto-2');
-        expect(deleteMock).toHaveBeenCalledWith('banners/foto-1');
+        expect(deleteMock).toHaveBeenCalledWith('banners/foto-1', 'image');
 
         await admin.delete(`/banners/${id}`).expect(204);
-        expect(deleteMock).toHaveBeenCalledWith('banners/foto-2');
+        expect(deleteMock).toHaveBeenCalledWith('banners/foto-2', 'image');
 
         await admin.get(`/banners/${id}`).expect(404);
         const publicList = await request(server).get('/banners').expect(200);
@@ -223,6 +223,6 @@ describe('Banners (e2e)', () => {
 
         const conservado = await admin.get(`/banners/${id}`).expect(200);
         expect(conservado.body.id).toBe(id);
-        expect(deleteMock).toHaveBeenCalledWith('banners/foto-1');
+        expect(deleteMock).toHaveBeenCalledWith('banners/foto-1', 'image');
     });
 });
