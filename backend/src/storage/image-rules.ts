@@ -36,6 +36,15 @@ export const FOCUS_AREA_IMAGE_RULE: ImageRule = {
   folder: 'focus-areas',
 };
 
+export const NEWS_IMAGE_RULE: ImageRule = {
+  allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
+  maxBytes: 5 * 1024 * 1024,
+  width: 1200,
+  height: 630,
+  folder: 'news',
+  crop: 'limit',
+};
+
 export const PDF_RULE: PdfRule = {
   allowedMimes: ['application/pdf'],
   maxBytes: 10 * 1024 * 1024,

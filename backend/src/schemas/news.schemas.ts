@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { newsCategories } from '../news/entities/news.entity.js';
+
+const titleSchema = z.string().trim().min(1).max(200);
+const subtitleSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  z.string().trim().min(1).max(300).nullable().optional(),
+);
+const bodyHtmlSchema = z.string().trim().min(1).max(50_000);
+const publishedAtSchema = z.coerce.date();
+const categorySchema = z.enum(newsCategories);
+
+export const createNewsSchema = z.object({
+  title: titleSchema,
+  subtitle: subtitleSchema,
+  bodyHtml: bodyHtmlSchema,
+  publishedAt: publishedAtSchema,
+  category: categorySchema,
+});
+
+export const updateNewsSchema = z
+  .object({
+    title: titleSchema.optional(),
+    subtitle: subtitleSchema,
+    bodyHtml: bodyHtmlSchema.optional(),
+    publishedAt: publishedAtSchema.optional(),
+    category: categorySchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'Debe enviar al menos un campo',
+  });
+
+export const listNewsQuerySchema = z.object({
+  category: categorySchema.optional(),
+});
+
+export const newsIdParamSchema = z.uuid();
+
+export type CreateNewsDto = z.infer<typeof createNewsSchema>;
+export type UpdateNewsDto = z.infer<typeof updateNewsSchema>;
+export type ListNewsQueryDto = z.infer<typeof listNewsQuerySchema>;
