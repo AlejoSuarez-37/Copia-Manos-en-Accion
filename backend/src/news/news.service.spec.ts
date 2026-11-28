@@ -22,7 +22,7 @@ const crear = () => ({
   title: 'Título',
   subtitle: undefined,
   bodyHtml: '<p>Cuerpo</p>',
-  publishedAt: new Date('2026-11-28T10:00:00.000Z'),
+  publishedAt: '2026-11-28T10:00:00.000Z',
   category: 'General' as const,
 });
 

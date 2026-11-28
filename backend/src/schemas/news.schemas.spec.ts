@@ -12,13 +12,21 @@ describe('esquemas de noticias', () => {
     category: 'Institucional',
   };
 
-  it('parsea una noticia válida y coerciona la fecha', () => {
+  it('parsea una noticia válida y conserva la fecha como string ISO', () => {
     const parsed = createNewsSchema.parse(validInput);
 
     expect(parsed.title).toBe('Nueva noticia');
-    expect(parsed.publishedAt).toBeInstanceOf(Date);
-    expect(parsed.publishedAt.toISOString()).toBe(validInput.publishedAt);
+    expect(parsed.publishedAt).toBe(validInput.publishedAt);
     expect(parsed.subtitle).toBeUndefined();
+  });
+
+  it('acepta fechas con offset', () => {
+    const conOffset = '2026-11-28T12:00:00+02:00';
+
+    expect(
+      createNewsSchema.parse({ ...validInput, publishedAt: conOffset })
+        .publishedAt,
+    ).toBe(conOffset);
   });
 
   it('rechaza campos obligatorios vacíos, categoría inválida y fecha inválida', () => {

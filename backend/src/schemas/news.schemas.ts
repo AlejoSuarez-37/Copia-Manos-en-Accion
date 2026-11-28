@@ -7,7 +7,7 @@ const subtitleSchema = z.preprocess(
   z.string().trim().min(1).max(300).nullable().optional(),
 );
 const bodyHtmlSchema = z.string().trim().min(1).max(50_000);
-const publishedAtSchema = z.coerce.date();
+const publishedAtSchema = z.iso.datetime({ offset: true });
 const categorySchema = z.enum(newsCategories);
 
 export const createNewsSchema = z.object({

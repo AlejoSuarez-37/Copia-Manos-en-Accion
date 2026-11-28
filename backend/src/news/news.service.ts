@@ -38,7 +38,7 @@ export class NewsService {
       title: input.title,
       subtitle: this.normalizeSubtitle(input.subtitle),
       bodyHtml: this.cleanBody(input.bodyHtml),
-      publishedAt: input.publishedAt.toISOString(),
+      publishedAt: new Date(input.publishedAt).toISOString(),
       category: input.category,
     };
   }
@@ -68,7 +68,7 @@ export class NewsService {
       title: input.title,
       subtitle: this.normalizeSubtitle(input.subtitle),
       bodyHtml,
-      publishedAt: input.publishedAt,
+      publishedAt: new Date(input.publishedAt),
       category: input.category,
       imageKey: image.key,
       author: authorId ? ({ id: authorId } as User) : null,
@@ -106,7 +106,7 @@ export class NewsService {
       news.bodyHtml = this.cleanBody(input.bodyHtml);
     }
     if (input.publishedAt !== undefined) {
-      news.publishedAt = input.publishedAt;
+      news.publishedAt = new Date(input.publishedAt);
     }
     if (input.category !== undefined) {
       news.category = input.category;
