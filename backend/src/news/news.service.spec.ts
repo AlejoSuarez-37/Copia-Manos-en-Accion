@@ -23,7 +23,7 @@ const crear = () => ({
   subtitle: undefined,
   bodyHtml: '<p>Cuerpo</p>',
   publishedAt: new Date('2026-11-28T10:00:00.000Z'),
-  category: 'general' as const,
+  category: 'General' as const,
 });
 
 const noticia = (overrides: Partial<News> = {}): News =>
@@ -33,7 +33,7 @@ const noticia = (overrides: Partial<News> = {}): News =>
     subtitle: null,
     bodyHtml: '<p>Cuerpo</p>',
     publishedAt: new Date('2026-11-28T10:00:00.000Z'),
-    category: 'general',
+    category: 'General',
     author: { id: 'autor-1' } as unknown as User,
     imageKey: 'news/anterior.png',
     createdAt: new Date(),
@@ -119,7 +119,7 @@ describe('NewsService', () => {
       subtitle: null,
       bodyHtml: '<p>Hola</p>',
       publishedAt: '2026-11-28T10:00:00.000Z',
-      category: 'general',
+      category: 'General',
     });
     expect(storage.uploadImage).not.toHaveBeenCalled();
     expect(newsRepo.save).not.toHaveBeenCalled();
@@ -155,18 +155,18 @@ describe('NewsService', () => {
 
   it('lista filtrando por categoría y ordenado por fecha de publicación', async () => {
     newsRepo.find.mockResolvedValueOnce([
-      noticia({ category: 'projects', imageKey: 'news/proyecto.png' }),
+      noticia({ category: 'Proyectos', imageKey: 'news/proyecto.png' }),
     ]);
 
-    const result = await service.findAll('projects');
+    const result = await service.findAll('Proyectos');
 
     expect(newsRepo.find).toHaveBeenCalledWith({
-      where: { category: 'projects' },
+      where: { category: 'Proyectos' },
       relations: { author: true },
       order: { publishedAt: 'DESC' },
     });
     expect(result[0]).toMatchObject({
-      category: 'projects',
+      category: 'Proyectos',
       imageUrl: 'https://cdn/news/proyecto.png',
     });
   });
@@ -194,7 +194,7 @@ describe('NewsService', () => {
     await service.update(idNoticia, {
       title: 'Nuevo título',
       subtitle: '',
-      category: 'projects',
+      category: 'Proyectos',
     });
 
     expect(storage.uploadImage).not.toHaveBeenCalled();
@@ -203,7 +203,7 @@ describe('NewsService', () => {
       expect.objectContaining({
         title: 'Nuevo título',
         subtitle: null,
-        category: 'projects',
+        category: 'Proyectos',
         imageKey: 'news/anterior.png',
       }),
     );

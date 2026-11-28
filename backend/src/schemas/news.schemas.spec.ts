@@ -9,7 +9,7 @@ describe('esquemas de noticias', () => {
     title: '  Nueva noticia  ',
     bodyHtml: '<p>Cuerpo</p>',
     publishedAt: '2026-11-28T10:00:00.000Z',
-    category: 'institutional',
+    category: 'Institucional',
   };
 
   it('parsea una noticia válida y coerciona la fecha', () => {
@@ -52,15 +52,15 @@ describe('esquemas de noticias', () => {
 
     const parsed = updateNewsSchema.parse({
       subtitle: '',
-      category: 'projects',
+      category: 'Proyectos',
     });
     expect(parsed.subtitle).toBeNull();
-    expect(parsed.category).toBe('projects');
+    expect(parsed.category).toBe('Proyectos');
   });
 
   it('valida el filtro por categoría del listado', () => {
-    expect(listNewsQuerySchema.parse({ category: 'activities' })).toEqual({
-      category: 'activities',
+    expect(listNewsQuerySchema.parse({ category: 'Actividades' })).toEqual({
+      category: 'Actividades',
     });
     expect(listNewsQuerySchema.parse({})).toEqual({});
     expect(

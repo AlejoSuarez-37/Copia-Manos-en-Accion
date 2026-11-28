@@ -233,7 +233,7 @@ describe('Sponsors (e2e)', () => {
             websiteUrl: 'https://nueva.org',
         });
         expect(updated.body.imageUrl).toContain('sponsors/foto-2');
-        expect(deleteMock).toHaveBeenCalledWith('sponsors/foto-1');
+        expect(deleteMock).toHaveBeenCalledWith('sponsors/foto-1', 'image');
 
         const cleared = await admin
             .patch(`/sponsors/${id}`)
@@ -244,7 +244,7 @@ describe('Sponsors (e2e)', () => {
         expect(deleteMock).toHaveBeenCalledTimes(1);
 
         await admin.delete(`/sponsors/${id}`).expect(204);
-        expect(deleteMock).toHaveBeenCalledWith('sponsors/foto-2');
+        expect(deleteMock).toHaveBeenCalledWith('sponsors/foto-2', 'image');
 
         await admin.get(`/sponsors/${id}`).expect(404);
 
@@ -270,7 +270,7 @@ describe('Sponsors (e2e)', () => {
 
         expect(updated.body.name).toBe('Solo logo');
         expect(updated.body.imageUrl).toContain('sponsors/foto-2');
-        expect(deleteMock).toHaveBeenCalledWith('sponsors/foto-1');
+        expect(deleteMock).toHaveBeenCalledWith('sponsors/foto-1', 'image');
 
         await admin.patch(`/sponsors/${id}`).expect(400);
         expect(uploadMock).toHaveBeenCalledTimes(2);
@@ -291,6 +291,6 @@ describe('Sponsors (e2e)', () => {
 
         const conservado = await admin.get(`/sponsors/${id}`).expect(200);
         expect(conservado.body.id).toBe(id);
-        expect(deleteMock).toHaveBeenCalledWith('sponsors/foto-1');
+        expect(deleteMock).toHaveBeenCalledWith('sponsors/foto-1', 'image');
     });
 });

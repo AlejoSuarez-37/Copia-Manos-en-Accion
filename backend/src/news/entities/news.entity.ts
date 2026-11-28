@@ -10,11 +10,11 @@ import {
 import { User } from '../../users/entities/user.entity.js';
 
 export const newsCategories = [
-  'institutional',
-  'activities',
-  'volunteering',
-  'projects',
-  'general',
+  'Institucional',
+  'Actividades',
+  'Voluntariado',
+  'Proyectos',
+  'General',
 ] as const;
 
 export type NewsCategory = (typeof newsCategories)[number];

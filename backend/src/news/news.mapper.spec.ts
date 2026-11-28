@@ -10,7 +10,7 @@ describe('mapper de noticias', () => {
       subtitle: undefined,
       bodyHtml: '<p>Cuerpo</p>',
       publishedAt: new Date('2026-11-28T10:00:00.000Z'),
-      category: 'general',
+      category: 'General',
       author,
       imageKey: 'news/portada',
     }) as unknown as News;
@@ -27,7 +27,7 @@ describe('mapper de noticias', () => {
       subtitle: null,
       bodyHtml: '<p>Cuerpo</p>',
       publishedAt: '2026-11-28T10:00:00.000Z',
-      category: 'general',
+      category: 'General',
       authorId: 'autor-1',
       imageUrl: 'https://cdn.test/news/portada.png',
     });

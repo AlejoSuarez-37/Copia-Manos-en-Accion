@@ -18,7 +18,7 @@ const newsFields = {
   category: {
     type: 'string',
     enum: [...newsCategories],
-    example: 'institutional',
+    example: 'Institucional',
   },
 };
 
