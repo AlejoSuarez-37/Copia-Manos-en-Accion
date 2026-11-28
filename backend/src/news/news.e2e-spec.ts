@@ -23,12 +23,21 @@ describe('News (e2e)', () => {
   const png = (extraBytes = 0) =>
     Buffer.concat([PNG, Buffer.alloc(extraBytes)]);
   const unknownId = '00000000-0000-0000-0000-000000000000';
-  const fecha = '2026-11-28T10:00:00.000Z';
   const datos = {
     title: 'Noticia institucional',
     bodyHtml: '<p>Cuerpo de la noticia</p>',
-    publishedAt: fecha,
     category: 'Institucional' as NewsCategory,
+  };
+
+  const esperarFechaAutomatica = (
+    valor: unknown,
+    antes: number,
+    despues: number,
+  ) => {
+    expect(typeof valor).toBe('string');
+    const publicada = Date.parse(valor as string);
+    expect(publicada).toBeGreaterThanOrEqual(antes - 1000);
+    expect(publicada).toBeLessThanOrEqual(despues + 1000);
   };
 
   type Agent = ReturnType<typeof request.agent>;
@@ -86,7 +95,6 @@ describe('News (e2e)', () => {
       title?: string;
       subtitle?: string;
       bodyHtml?: string;
-      publishedAt?: string;
       category?: NewsCategory;
       file?: Buffer;
       filename?: string;
@@ -102,9 +110,6 @@ describe('News (e2e)', () => {
     }
     if (overrides.bodyHtml !== undefined) {
       req = req.field('bodyHtml', overrides.bodyHtml);
-    }
-    if (overrides.publishedAt !== undefined) {
-      req = req.field('publishedAt', overrides.publishedAt);
     }
     if (overrides.category !== undefined) {
       req = req.field('category', overrides.category);
@@ -127,11 +132,11 @@ describe('News (e2e)', () => {
     await createNews(admin, { ...datos, title: 'Primera', file: png() }).expect(
       201,
     );
+    await new Promise((resolve) => setTimeout(resolve, 20));
     await createNews(admin, {
       ...datos,
       title: 'Segunda',
       category: 'Proyectos',
-      publishedAt: '2026-11-29T10:00:00.000Z',
       file: png(),
     }).expect(201);
 
@@ -199,6 +204,7 @@ describe('News (e2e)', () => {
     await request.agent(server).post('/news/preview').send(datos).expect(401);
 
     const admin = await signIn(adminEmail, adminPassword);
+    const antes = Date.now();
     const preview = await admin
       .post('/news/preview')
       .send({
@@ -207,14 +213,15 @@ describe('News (e2e)', () => {
         bodyHtml: '<p>Hola<script>alert(1)</script></p>',
       })
       .expect(200);
+    const despues = Date.now();
 
-    expect(preview.body).toEqual({
+    expect(preview.body).toMatchObject({
       title: 'Noticia institucional',
       subtitle: null,
       bodyHtml: '<p>Hola</p>',
-      publishedAt: fecha,
       category: 'Institucional',
     });
+    esperarFechaAutomatica(preview.body.publishedAt, antes, despues);
     expect(uploadMock).not.toHaveBeenCalled();
     const listado = await request(server).get('/news').expect(200);
     expect(listado.body).toEqual([]);
@@ -224,21 +231,23 @@ describe('News (e2e)', () => {
     const admin = await signIn(adminEmail, adminPassword);
     const yo = await admin.get('/auth/me').expect(200);
 
+    const antes = Date.now();
     const creada = await createNews(admin, {
       ...datos,
       subtitle: 'Subtítulo',
       bodyHtml: '<p>Institucional<script>alert(1)</script></p>',
       file: png(),
     }).expect(201);
+    const despues = Date.now();
 
     expect(creada.body).toMatchObject({
       title: 'Noticia institucional',
       subtitle: 'Subtítulo',
       bodyHtml: '<p>Institucional</p>',
-      publishedAt: fecha,
       category: 'Institucional',
       authorId: yo.body.id,
     });
+    esperarFechaAutomatica(creada.body.publishedAt, antes, despues);
     expect(creada.body.imageUrl).toContain('news/foto-1');
     expect(creada.body).not.toHaveProperty('imageKey');
 
@@ -270,7 +279,7 @@ describe('News (e2e)', () => {
       title: 'Actualizada PUT',
       subtitle: null,
       bodyHtml: '<p>Nuevo <b>cuerpo</b></p>',
-      publishedAt: '2026-11-30T10:00:00.000Z',
+      publishedAt: creada.body.publishedAt,
       category: 'Voluntariado',
     });
     expect(actualizada.body.imageUrl).toContain('news/foto-2');

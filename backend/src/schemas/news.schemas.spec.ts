@@ -8,28 +8,27 @@ describe('esquemas de noticias', () => {
   const validInput = {
     title: '  Nueva noticia  ',
     bodyHtml: '<p>Cuerpo</p>',
-    publishedAt: '2026-11-28T10:00:00.000Z',
     category: 'Institucional',
   };
 
-  it('parsea una noticia válida y conserva la fecha como string ISO', () => {
+  it('parsea una noticia válida sin exigir fecha', () => {
     const parsed = createNewsSchema.parse(validInput);
 
     expect(parsed.title).toBe('Nueva noticia');
-    expect(parsed.publishedAt).toBe(validInput.publishedAt);
+    expect(parsed).not.toHaveProperty('publishedAt');
     expect(parsed.subtitle).toBeUndefined();
   });
 
-  it('acepta fechas con offset', () => {
-    const conOffset = '2026-11-28T12:00:00+02:00';
+  it('ignora publishedAt porque el backend genera la fecha', () => {
+    const parsed = createNewsSchema.parse({
+      ...validInput,
+      publishedAt: 'no-fecha',
+    });
 
-    expect(
-      createNewsSchema.parse({ ...validInput, publishedAt: conOffset })
-        .publishedAt,
-    ).toBe(conOffset);
+    expect(parsed).not.toHaveProperty('publishedAt');
   });
 
-  it('rechaza campos obligatorios vacíos, categoría inválida y fecha inválida', () => {
+  it('rechaza campos obligatorios vacíos y categoría inválida', () => {
     expect(
       createNewsSchema.safeParse({ ...validInput, title: '' }).success,
     ).toBe(false);
@@ -40,13 +39,8 @@ describe('esquemas de noticias', () => {
       createNewsSchema.safeParse({ ...validInput, category: 'otra' }).success,
     ).toBe(false);
     expect(
-      createNewsSchema.safeParse({ ...validInput, publishedAt: 'no-fecha' })
-        .success,
-    ).toBe(false);
-    expect(
       createNewsSchema.safeParse({
         bodyHtml: validInput.bodyHtml,
-        publishedAt: validInput.publishedAt,
         category: validInput.category,
       }).success,
     ).toBe(false);
@@ -57,6 +51,10 @@ describe('esquemas de noticias', () => {
       createNewsSchema.parse({ ...validInput, subtitle: '  ' }).subtitle,
     ).toBeNull();
     expect(updateNewsSchema.safeParse({}).success).toBe(false);
+    expect(
+      updateNewsSchema.safeParse({ publishedAt: '2026-11-28T10:00:00.000Z' })
+        .success,
+    ).toBe(false);
 
     const parsed = updateNewsSchema.parse({
       subtitle: '',

@@ -10,11 +10,6 @@ const newsFields = {
     example: 'Comunicado de la organización',
   },
   bodyHtml: { type: 'string', example: '<p>Contenido enriquecido</p>' },
-  publishedAt: {
-    type: 'string',
-    format: 'date-time',
-    example: '2026-11-28T10:00:00.000Z',
-  },
   category: {
     type: 'string',
     enum: [...newsCategories],
@@ -64,13 +59,13 @@ export function ApiPreviewNews() {
     ApiOperation({
       summary: 'Previsualizar noticia',
       description:
-        'Valida y sanitiza el cuerpo sin guardar ni subir imágenes. Permite mostrar el preview antes de publicar.',
+        'Valida y sanitiza el cuerpo sin guardar ni subir imágenes. Permite mostrar el preview antes de publicar. La fecha de publicación se genera automáticamente.',
     }),
     ApiBody({
       description: 'Datos de la noticia a previsualizar',
       schema: {
         type: 'object',
-        required: ['title', 'bodyHtml', 'publishedAt', 'category'],
+        required: ['title', 'bodyHtml', 'category'],
         properties: newsFields,
       },
     }),
@@ -89,13 +84,13 @@ export function ApiCreateNews() {
     ApiOperation({
       summary: 'Crear noticia',
       description:
-        'Crea una novedad con título, cuerpo enriquecido, fecha de publicación, categoría, imagen y autor de la sesión. El HTML se sanitiza antes de guardarse.',
+        'Crea una novedad con título, cuerpo enriquecido, categoría, imagen y autor de la sesión. La fecha de publicación se genera automáticamente al crear. El HTML se sanitiza antes de guardarse.',
     }),
     ApiBody({
       description: 'Datos de la noticia y archivo de imagen',
       schema: {
         type: 'object',
-        required: ['title', 'bodyHtml', 'publishedAt', 'category', 'image'],
+        required: ['title', 'bodyHtml', 'category', 'image'],
         properties: { ...newsFields, ...imageField },
       },
     }),
@@ -119,7 +114,7 @@ export function ApiUpdateNews(method: 'PUT' | 'PATCH') {
     ApiOperation({
       summary: `${method === 'PUT' ? 'Actualizar' : 'Actualizar parcialmente'} noticia`,
       description:
-        'Actualiza los campos enviados. Si se adjunta una nueva imagen, reemplaza a la anterior. El cuerpo se sanitiza antes de guardarse.',
+        'Actualiza los campos enviados. Si se adjunta una nueva imagen, reemplaza a la anterior. El cuerpo se sanitiza antes de guardarse. La fecha de publicación no se modifica.',
     }),
     ApiBody({
       description: 'Campos a actualizar y, opcionalmente, una nueva imagen',

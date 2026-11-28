@@ -22,7 +22,6 @@ const crear = () => ({
   title: 'Título',
   subtitle: undefined,
   bodyHtml: '<p>Cuerpo</p>',
-  publishedAt: '2026-11-28T10:00:00.000Z',
   category: 'General' as const,
 });
 
@@ -79,7 +78,14 @@ describe('NewsService', () => {
     );
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('sanitiza el cuerpo, sube la imagen y guarda solo la clave y el autor', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-28T10:00:00.000Z'));
+
     const result = await service.create(
       { ...crear(), bodyHtml: '<p>Hola<script>alert(1)</script></p>' },
       imagen(),
@@ -108,6 +114,9 @@ describe('NewsService', () => {
   });
 
   it('previsualiza normalizando el contenido sin persistir ni subir imágenes', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-28T10:00:00.000Z'));
+
     const result = service.preview({
       ...crear(),
       subtitle: '  ',
@@ -205,6 +214,7 @@ describe('NewsService', () => {
         subtitle: null,
         category: 'Proyectos',
         imageKey: 'news/anterior.png',
+        publishedAt: new Date('2026-11-28T10:00:00.000Z'),
       }),
     );
   });
