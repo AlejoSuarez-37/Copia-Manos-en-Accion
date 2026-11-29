@@ -3,8 +3,8 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../app.module.js';
-import { STORAGE_ADAPTER, type StorageAdapter } from '../storage/storage.types.js';
+import { AppModule } from '../src/app.module.js';
+import { STORAGE_ADAPTER, type StorageAdapter } from '../src/storage/storage.types.js';
 
 describe('Banners (e2e)', () => {
     let app: INestApplication<App>;
