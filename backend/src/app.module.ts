@@ -22,6 +22,8 @@ import { CreateWorkshopsTable1795737600001 } from './migrations/1795737600001-Cr
 import { WorkshopsModule } from './workshops/workshops.module.js';
 import { CreateSponsorsTable1795651200000 } from './migrations/1795651200000-CreateSponsorsTable.js';
 import { SponsorsModule } from './sponsors/sponsors.module.js';
+import { CreateBannersTable1795737600000 } from './migrations/1795737600000-CreateBannersTable.js';
+import { BannersModule } from './banners/banners.module.js';
 
 @Module({
   imports: [
@@ -50,6 +52,7 @@ import { SponsorsModule } from './sponsors/sponsors.module.js';
             CreateFocusAreasTable1795737600000,
             CreateWorkshopsTable1795737600001,
             CreateSponsorsTable1795651200000,
+            CreateBannersTable1795737600000,
           ],
           migrationsRun: true,
           dropSchema: isTest,
@@ -78,6 +81,7 @@ import { SponsorsModule } from './sponsors/sponsors.module.js';
     TeamMembersModule,
     WorkshopsModule,
     SponsorsModule,
+    BannersModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
