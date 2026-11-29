@@ -1,0 +1,168 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import type { CreateNewsDto, UpdateNewsDto } from '../schemas/news.schemas.js';
+import { NEWS_IMAGE_RULE } from '../storage/image-rules.js';
+import { StorageService } from '../storage/storage.service.js';
+import type { User } from '../users/entities/user.entity.js';
+import {
+  News,
+  type NewsCategory,
+  type PublicNews,
+} from './entities/news.entity.js';
+import { hasNewsBodyContent, sanitizeNewsBody } from './news-body.js';
+import { toPublicNews } from './news.mapper.js';
+
+export interface NewsPreview {
+  title: string;
+  subtitle: string | null;
+  bodyHtml: string;
+  publishedAt: string;
+  category: NewsCategory;
+}
+
+@Injectable()
+export class NewsService {
+  constructor(
+    @InjectRepository(News)
+    private readonly news: Repository<News>,
+    private readonly storage: StorageService,
+  ) {}
+
+  preview(input: CreateNewsDto): NewsPreview {
+    return {
+      title: input.title,
+      subtitle: this.normalizeSubtitle(input.subtitle),
+      bodyHtml: this.cleanBody(input.bodyHtml),
+      publishedAt: new Date().toISOString(),
+      category: input.category,
+    };
+  }
+
+  async findAll(category?: NewsCategory): Promise<PublicNews[]> {
+    const items = await this.news.find({
+      ...(category ? { where: { category } } : {}),
+      relations: { author: true },
+      order: { publishedAt: 'DESC' },
+    });
+
+    return items.map((item) => toPublicNews(item, this.storage));
+  }
+
+  async findOne(id: string): Promise<PublicNews> {
+    return toPublicNews(await this.findOneEntity(id), this.storage);
+  }
+
+  async create(
+    input: CreateNewsDto,
+    imageFile?: Express.Multer.File,
+    authorId?: string,
+  ): Promise<PublicNews> {
+    const bodyHtml = this.cleanBody(input.bodyHtml);
+    const image = await this.storage.uploadImage(imageFile, NEWS_IMAGE_RULE);
+    const news = this.news.create({
+      title: input.title,
+      subtitle: this.normalizeSubtitle(input.subtitle),
+      bodyHtml,
+      publishedAt: new Date(),
+      category: input.category,
+      imageKey: image.key,
+      author: authorId ? ({ id: authorId } as User) : null,
+    });
+
+    let saved: News;
+    try {
+      saved = await this.news.save(news);
+    } catch (error) {
+      await this.storage.delete(image.key);
+      throw error;
+    }
+
+    return toPublicNews(saved, this.storage);
+  }
+
+  async update(
+    id: string,
+    input: UpdateNewsDto,
+    imageFile?: Express.Multer.File,
+  ): Promise<PublicNews> {
+    const news = await this.findOneEntity(id);
+    const previousKey = news.imageKey;
+    const image = imageFile
+      ? await this.storage.uploadImage(imageFile, NEWS_IMAGE_RULE)
+      : undefined;
+
+    if (input.title !== undefined) {
+      news.title = input.title;
+    }
+    if (input.subtitle !== undefined) {
+      news.subtitle = this.normalizeSubtitle(input.subtitle);
+    }
+    if (input.bodyHtml !== undefined) {
+      news.bodyHtml = this.cleanBody(input.bodyHtml);
+    }
+    if (input.category !== undefined) {
+      news.category = input.category;
+    }
+    if (image) {
+      news.imageKey = image.key;
+    }
+
+    let saved: News;
+    try {
+      saved = await this.news.save(news);
+    } catch (error) {
+      if (image) {
+        await this.storage.delete(image.key);
+      }
+      throw error;
+    }
+
+    if (image) {
+      await this.storage.delete(previousKey);
+    }
+
+    return toPublicNews(saved, this.storage);
+  }
+
+  async remove(id: string): Promise<void> {
+    const news = await this.findOneEntity(id);
+    await this.storage.deleteRequired(news.imageKey);
+
+    const result = await this.news.delete({ id });
+    if (result.affected === 0) {
+      throw new NotFoundException(`Noticia ${id} no encontrada`);
+    }
+  }
+
+  private normalizeSubtitle(value?: string | null): string | null {
+    return typeof value === 'string' && value.trim() !== ''
+      ? value.trim()
+      : null;
+  }
+
+  private cleanBody(html: string): string {
+    const bodyHtml = sanitizeNewsBody(html);
+    if (!hasNewsBodyContent(bodyHtml)) {
+      throw new BadRequestException(
+        'El cuerpo de la noticia no puede estar vacío',
+      );
+    }
+    return bodyHtml;
+  }
+
+  private async findOneEntity(id: string): Promise<News> {
+    const news = await this.news.findOne({
+      where: { id },
+      relations: { author: true },
+    });
+    if (!news) {
+      throw new NotFoundException(`Noticia ${id} no encontrada`);
+    }
+    return news;
+  }
+}
