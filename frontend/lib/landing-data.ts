@@ -5,15 +5,6 @@ export type NewsCategory =
   | "Proyectos"
   | "General";
 
-export interface BannerSlide {
-  id: string;
-  position: number;
-  imageUrl: string;
-  alt: string;
-  title: string;
-  tag: string;
-}
-
 export interface NewsPreview {
   id: string;
   title: string;
@@ -22,33 +13,6 @@ export interface NewsPreview {
   category: NewsCategory;
   imageUrl: string;
 }
-
-export const bannerSlides: BannerSlide[] = [
-  {
-    id: "banner-1",
-    position: 1,
-    imageUrl: "/images/banner-taller.png",
-    alt: "Una voluntaria hace manualidades de papel junto a un grupo de niñas y niños alrededor de una mesa de madera.",
-    title: "Aprender también es crear juntos.",
-    tag: "Talleres de Ronda",
-  },
-  {
-    id: "banner-2",
-    position: 2,
-    imageUrl: "/images/banner-libro.png",
-    alt: "Un voluntario lee un libro a tres chicos sentados en el piso de una biblioteca comunitaria.",
-    title: "Un libro, mil caminos",
-    tag: "Biblioteca comunitaria",
-  },
-  {
-    id: "banner-3",
-    position: 3,
-    imageUrl: "/images/banner-cuidar.png",
-    alt: "Dos voluntarias con delantal organizan verduras y donaciones de alimentos en cajas.",
-    title: "Cuidar lo cotidiano",
-    tag: "Merendero",
-  },
-];
 
 export const latestNews: NewsPreview[] = [
   {
