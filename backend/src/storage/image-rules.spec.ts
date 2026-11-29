@@ -9,6 +9,7 @@ import {
   PDF_RULE,
   WORKSHOP_IMAGE_RULE,
   FOCUS_AREA_IMAGE_RULE,
+  NEWS_IMAGE_RULE,
 } from './image-rules.js';
 
 describe('reglas de imágenes', () => {
@@ -82,5 +83,17 @@ describe('reglas de imágenes', () => {
     expect(PDF_RULE.folder).toBe('workshops/pdfs');
     expect(PDF_RULE.maxBytes).toBe(10 * 1024 * 1024);
     expect(PDF_RULE.allowedMimes).toEqual(['application/pdf']);
+  });
+
+  it('define la regla de noticias en 1200x630 dentro de la carpeta news', () => {
+    expect(NEWS_IMAGE_RULE.folder).toBe('news');
+    expect(NEWS_IMAGE_RULE.width).toBe(1200);
+    expect(NEWS_IMAGE_RULE.height).toBe(630);
+    expect(NEWS_IMAGE_RULE.maxBytes).toBe(5 * 1024 * 1024);
+    expect(NEWS_IMAGE_RULE.allowedMimes).toEqual([
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ]);
   });
 });
