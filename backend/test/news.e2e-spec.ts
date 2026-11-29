@@ -3,12 +3,12 @@ import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../app.module.js';
+import { AppModule } from '../src/app.module.js';
 import {
   STORAGE_ADAPTER,
   type StorageAdapter,
-} from '../storage/storage.types.js';
-import type { NewsCategory } from './entities/news.entity.js';
+} from '../src/storage/storage.types.js';
+import type { NewsCategory } from '../src/news/entities/news.entity.js';
 
 describe('News (e2e)', () => {
   let app: INestApplication<App>;

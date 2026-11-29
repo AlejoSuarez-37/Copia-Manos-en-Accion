@@ -1,9 +1,16 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
+import {
+  createNewsSchema,
+  listNewsQuerySchema,
+  updateNewsSchema,
+} from '../schemas/news.schemas.js';
 import { NEWS_IMAGE_RULE } from '../storage/image-rules.js';
 import type { StorageService } from '../storage/storage.service.js';
 import type { User } from '../users/entities/user.entity.js';
 import { News } from './entities/news.entity.js';
+import { hasNewsBodyContent, sanitizeNewsBody } from './news-body.js';
+import { toPublicNews } from './news.mapper.js';
 import { NewsService } from './news.service.js';
 
 const idNoticia = '11111111-1111-1111-1111-111111111111';
@@ -257,5 +264,159 @@ describe('NewsService', () => {
 
     await expect(service.remove(idNoticia)).rejects.toThrow('Cloudinary caído');
     expect(newsRepo.delete).not.toHaveBeenCalled();
+  });
+});
+
+describe('esquemas de noticias', () => {
+  const validInput = {
+    title: '  Nueva noticia  ',
+    bodyHtml: '<p>Cuerpo</p>',
+    category: 'Institucional',
+  };
+
+  it('parsea una noticia válida sin exigir fecha', () => {
+    const parsed = createNewsSchema.parse(validInput);
+
+    expect(parsed.title).toBe('Nueva noticia');
+    expect(parsed).not.toHaveProperty('publishedAt');
+    expect(parsed.subtitle).toBeUndefined();
+  });
+
+  it('ignora publishedAt porque el backend genera la fecha', () => {
+    const parsed = createNewsSchema.parse({
+      ...validInput,
+      publishedAt: 'no-fecha',
+    });
+
+    expect(parsed).not.toHaveProperty('publishedAt');
+  });
+
+  it('rechaza campos obligatorios vacíos y categoría inválida', () => {
+    expect(
+      createNewsSchema.safeParse({ ...validInput, title: '' }).success,
+    ).toBe(false);
+    expect(
+      createNewsSchema.safeParse({ ...validInput, bodyHtml: '' }).success,
+    ).toBe(false);
+    expect(
+      createNewsSchema.safeParse({ ...validInput, category: 'otra' }).success,
+    ).toBe(false);
+    expect(
+      createNewsSchema.safeParse({
+        bodyHtml: validInput.bodyHtml,
+        category: validInput.category,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('convierte el subtítulo vacío en null y exige al menos un campo al editar', () => {
+    expect(
+      createNewsSchema.parse({ ...validInput, subtitle: '  ' }).subtitle,
+    ).toBeNull();
+    expect(updateNewsSchema.safeParse({}).success).toBe(false);
+    expect(
+      updateNewsSchema.safeParse({ publishedAt: '2026-11-28T10:00:00.000Z' })
+        .success,
+    ).toBe(false);
+
+    const parsed = updateNewsSchema.parse({
+      subtitle: '',
+      category: 'Proyectos',
+    });
+    expect(parsed.subtitle).toBeNull();
+    expect(parsed.category).toBe('Proyectos');
+  });
+
+  it('valida el filtro por categoría del listado', () => {
+    expect(listNewsQuerySchema.parse({ category: 'Actividades' })).toEqual({
+      category: 'Actividades',
+    });
+    expect(listNewsQuerySchema.parse({})).toEqual({});
+    expect(
+      listNewsQuerySchema.safeParse({ category: 'invalida' }).success,
+    ).toBe(false);
+  });
+});
+
+describe('sanitización del cuerpo de noticias', () => {
+  it('conserva el formato permitido y elimina scripts y atributos de evento', () => {
+    const result = sanitizeNewsBody(
+      '<h2>Título</h2><p>Hola <strong>mundo</strong><script>alert(1)</script></p><p onclick="x()">Fin</p>',
+    );
+
+    expect(result).toContain('<h2>Título</h2>');
+    expect(result).toContain('<strong>mundo</strong>');
+    expect(result).not.toContain('script');
+    expect(result).not.toContain('onclick');
+  });
+
+  it('descarta imágenes embebidas y hrefs con esquemas no permitidos', () => {
+    const result = sanitizeNewsBody(
+      '<p><img src="x" onerror="alert(1)"></p><a href="javascript:alert(1)">link</a>',
+    );
+
+    expect(result).not.toContain('<img');
+    expect(result).toMatch(/<a[^>]*>link<\/a>/);
+    expect(result).not.toContain('javascript:');
+    expect(result).toContain('rel="noopener noreferrer"');
+  });
+
+  it('permite enlaces http/https con target seguro', () => {
+    const result = sanitizeNewsBody('<a href="https://example.org">Sitio</a>');
+
+    expect(result).toContain('href="https://example.org"');
+    expect(result).toContain('target="_blank"');
+    expect(result).toContain('rel="noopener noreferrer"');
+  });
+
+  it('detecta que un cuerpo solo con scripts o etiquetas vacías no tiene contenido', () => {
+    expect(hasNewsBodyContent('<script>alert(1)</script>')).toBe(false);
+    expect(hasNewsBodyContent('<p>&nbsp;</p><p></p>')).toBe(false);
+    expect(hasNewsBodyContent('<p>Noticia</p>')).toBe(true);
+  });
+});
+
+describe('mapper de noticias', () => {
+  const buildNews = (author?: { id: string }): News =>
+    ({
+      id: 'noticia-1',
+      title: 'Título',
+      subtitle: undefined,
+      bodyHtml: '<p>Cuerpo</p>',
+      publishedAt: new Date('2026-11-28T10:00:00.000Z'),
+      category: 'General',
+      author,
+      imageKey: 'news/portada',
+    }) as unknown as News;
+
+  it('expone la URL de la imagen y no la clave, y normaliza la fecha', () => {
+    const getUrl = vi.fn(() => 'https://cdn.test/news/portada.png');
+    const storage = { getUrl } as unknown as StorageService;
+
+    const result = toPublicNews(buildNews({ id: 'autor-1' }), storage);
+
+    expect(result).toEqual({
+      id: 'noticia-1',
+      title: 'Título',
+      subtitle: null,
+      bodyHtml: '<p>Cuerpo</p>',
+      publishedAt: '2026-11-28T10:00:00.000Z',
+      category: 'General',
+      authorId: 'autor-1',
+      imageUrl: 'https://cdn.test/news/portada.png',
+    });
+    expect(getUrl).toHaveBeenCalledWith(
+      'news/portada',
+      expect.objectContaining({ folder: 'news' }),
+    );
+    expect(result).not.toHaveProperty('imageKey');
+  });
+
+  it('devuelve authorId null cuando la relación no está cargada', () => {
+    const storage = {
+      getUrl: () => 'https://cdn.test/news/portada.png',
+    } as unknown as StorageService;
+
+    expect(toPublicNews(buildNews(), storage).authorId).toBeNull();
   });
 });
